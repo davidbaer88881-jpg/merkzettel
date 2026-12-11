@@ -1,4 +1,4 @@
-const CACHE = 'merkzettel-v1';
+const CACHE = 'merkzettel-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-maskable.svg'];
 
 self.addEventListener('install', e => {

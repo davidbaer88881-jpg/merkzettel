@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Merkzettel</title>
-<meta name="claude:search" content="Eine installierbare Termin- und Aufgaben-App für heute und morgen. Man tippt kurz ein, was ansteht, wählt Heute oder Morgen und tippt eine Stunde an. Die Liste zeigt beide Tage mit großen Uhrzeiten, Abhaken, Löschen und Push-Erinnerungen aufs Handy. Wie ein Abreißblock oder Taschenkalender in Weiß, Tinte und Klebezettel-Gelb.">
+<meta name="claude:search" content="Eine installierbare Termin- und Aufgaben-App für heute und morgen. Man tippt kurz ein, was ansteht, wählt Heute oder Morgen und tippt eine Stunde an. Die Liste zeigt beide Tage mit großen Uhrzeiten, Abhaken, Löschen und Push-Erinnerungen aufs Handy; ein zweiter Bereich schickt Termine mit Datum und Uhrzeit an den Google Kalender. Startet mit einer Karte zum Hoch- oder Runterwischen. Wie ein Abreißblock oder Taschenkalender in Weiß, Tinte und Klebezettel-Gelb.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffd23f">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -19,7 +19,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#f4f5f7,#101216);--card:light-dark(#fff,#1a1d23);--ink:light-dark(#16181d,#eef0f4);--mute:light-dark(#6b7180,#9097a6);--line:light-dark(#e3e5ea,#2a2e37);--note:#ffd23f;--noteInk:#16181d;--acc:light-dark(#2b59ff,#7b9bff);--soft:light-dark(#eef1ff,#20263a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;overscroll-behavior-y:none}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .wrap{max-width:560px;margin:0 auto;padding:16px 14px 60px}
@@ -35,6 +35,43 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02e
 #today{color:var(--mute);font-size:15px;white-space:nowrap}
 </style>
 <header><h1>Merkzettel</h1><span id="today"></span></header>
+
+<style>
+[data-view][hidden]{display:none}
+h1{cursor:pointer}
+.home{min-height:calc(100svh - 90px);display:flex;align-items:center}
+.card{width:100%;height:min(66svh,560px);border-radius:26px;overflow:hidden;display:grid;grid-template-rows:1fr 1fr;box-shadow:0 18px 40px -18px rgba(0,0,0,.45);touch-action:none;user-select:none;transition:transform .25s}
+.card button{border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:16px;text-align:center;transition:flex .25s,transform .25s}
+.card .up{background:var(--note);color:#16181d}
+.card .down{background:#2b59ff;color:#fff}
+.card b{font-size:30px;line-height:1.05;font-weight:800}
+.card span{font-size:15px;font-weight:600;opacity:.8}
+.card i{font-style:normal;font-size:14px;font-weight:700;opacity:.65;display:flex;align-items:center;gap:6px}
+.card svg{width:34px;height:34px}
+.card.pull-up .down,.card.pull-down .up{transform:scale(1.03)}
+.card.go-merk{transform:translateY(18%)}.card.go-kal{transform:translateY(-18%)}
+#switch{position:fixed;right:16px;bottom:18px;z-index:4;height:52px;padding:0 18px 0 14px;border:0;border-radius:999px;display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px;box-shadow:0 10px 24px -8px rgba(0,0,0,.45)}
+#switch svg{width:22px;height:22px}
+#switch.toKal{background:#2b59ff;color:#fff}#switch.toMerk{background:var(--note);color:#16181d}
+#switch[hidden]{display:none}
+.wrap{padding-bottom:96px}
+</style>
+<section class="home" data-view="home">
+  <div class="card" id="card">
+    <button class="up" data-go="merk">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>
+      <b>Merkzettel</b><span id="hCount">Heute & morgen</span>
+      <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px"><path d="M12 5v14M6 13l6 6 6-6"/></svg>runterwischen</i>
+    </button>
+    <button class="down" data-go="kal">
+      <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px"><path d="M12 19V5M6 11l6-6 6 6"/></svg>hochwischen</i>
+      <b>Kalender eintragen</b><span>Termin mit Datum & Uhrzeit</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+    </button>
+  </div>
+</section>
+<button id="switch" hidden></button>
+<div data-view="merk" hidden>
 
 <style>
 .pad{background:var(--note);color:var(--noteInk);border-radius:20px;padding:16px;box-shadow:0 10px 30px -12px rgba(0,0,0,.35)}
@@ -132,10 +169,61 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02e
   <button class="big off" id="inst" hidden>App installieren</button>
   <p class="hint" id="instHint"></p>
 </section>
+</div>
+
+<style>
+.kal .pad{background:#2b59ff;color:#fff}
+.kal .pad h2{font-size:20px;margin:0 2px 10px}
+.kal .dur button{border-color:#fff;color:#fff}.kal .dur button[aria-pressed=true]{background:#fff;color:#16181d}
+.kal #kMore{color:#fff!important}.kal .kAlso input{accent-color:#16181d}
+.kal .hours button[aria-pressed=true],.kal .dates button[aria-pressed=true]{background:#16181d;color:#fff}
+.dates{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px;margin:0 -2px}
+.dates button{flex:none;scroll-snap-align:start;width:58px;border:0;border-radius:12px;min-height:62px;background:rgba(255,255,255,.75);color:#16181d;display:grid;place-items:center;line-height:1.1;padding:6px 0}
+.dates button small{font-size:12px;font-weight:600;opacity:.75}
+.dates button b{font-size:20px}
+.dates button[aria-pressed=true]{background:#16181d;color:#fff}
+.other{display:flex;align-items:center;gap:8px;margin:8px 2px 10px;font-size:14px;font-weight:600}
+.other input{border:0;border-radius:10px;min-height:40px;padding:0 10px;font:600 15px Figtree,sans-serif;background:#fff;color:#16181d}
+#kTitle,#kPlace{width:100%;border:0;border-radius:14px;padding:14px 16px;font:600 18px Figtree,sans-serif;background:#fff;color:#16181d;min-height:54px;margin-bottom:8px}
+#kPlace{font-size:16px;font-weight:400;min-height:46px;padding:10px 16px}
+#kTitle::placeholder,#kPlace::placeholder{color:#8a8f9b;font-weight:400}
+.dur{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.dur button{border:2px solid #16181d;background:transparent;border-radius:999px;min-height:40px;padding:0 14px;font-weight:600;color:#16181d}
+.dur button[aria-pressed=true]{background:#16181d;color:#fff}
+#kSend{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:12px;border-radius:14px;min-height:56px;background:#16181d;color:#fff;font-weight:800;font-size:18px;text-decoration:none}
+#kSend[aria-disabled=true]{opacity:.45;pointer-events:none}
+#kSend svg{width:22px;height:22px}
+.kAlso{display:flex;align-items:center;gap:10px;margin:12px 2px 0;font-size:15px;font-weight:600}
+.kAlso input{width:22px;height:22px;accent-color:#16181d}
+#kSum{margin:10px 2px 0;font-size:15px;font-weight:600;min-height:22px}
+.sent .item{grid-template-columns:70px 1fr auto}
+.sent .t{font-size:15px;line-height:1.25}
+.sent .t small{display:block;font-size:13px;color:var(--mute);font-weight:600}
+</style>
+<div data-view="kal" class="kal" hidden>
+  <form class="pad" id="kForm" autocomplete="off">
+    <h2>Termin in deinen Kalender</h2>
+    <input id="kTitle" placeholder="Was? z. B. Friseur" maxlength="120">
+    <input id="kPlace" placeholder="Wo? (optional)" maxlength="120">
+    <div class="lbl"><span>Tag</span></div>
+    <div class="dates" id="kDates"></div>
+    <label class="other">anderer Tag: <input type="date" id="kDate"></label>
+    <div class="lbl"><span>Uhrzeit</span><button type="button" id="kMore" style="border:0;background:none;font-size:14px;font-weight:600;text-decoration:underline;color:#16181d;padding:0">frühe Stunden</button></div>
+    <div class="hours" id="kHours"></div>
+    <div class="dur" id="kDur" role="group" aria-label="Dauer">
+      <button type="button" data-d="1">1 Std</button><button type="button" data-d="2">2 Std</button><button type="button" data-d="3">3 Std</button><button type="button" data-d="0">ganztägig</button>
+    </div>
+    <p id="kSum"></p>
+    <a id="kSend" href="#" target="_blank" rel="noopener" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>In meinen Kalender schicken</a>
+    <label class="kAlso"><input type="checkbox" id="kAlso" checked> Auch hier im Merkzettel erinnern (heute/morgen)</label>
+  </form>
+  <p class="hint" style="margin:10px 4px 0">Die Google-Kalender-App öffnet sich mit allem schon ausgefüllt. Du tippst nur noch auf „Speichern“.</p>
+  <section class="day sent"><h2>Zuletzt geschickt <small id="kCount"></small></h2><div class="list" id="kList"></div></section>
+</div>
 
 
 <style>
-#toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,140%);width:min(520px,calc(100% - 24px));background:#16181d;color:#fff;border-radius:16px;padding:12px 12px 12px 16px;display:flex;gap:10px;align-items:center;transition:transform .25s;box-shadow:0 12px 30px rgba(0,0,0,.35);z-index:5}
+#toast{position:fixed;left:50%;bottom:84px;transform:translate(-50%,calc(100% + 120px));width:min(520px,calc(100% - 24px));background:#16181d;color:#fff;border-radius:16px;padding:12px 12px 12px 16px;display:flex;gap:10px;align-items:center;transition:transform .25s;box-shadow:0 12px 30px rgba(0,0,0,.35);z-index:5}
 #toast.show{transform:translate(-50%,0)}
 #toast p{margin:0;flex:1;font-size:15px}
 #toast a,#toast button{flex:none;border:0;border-radius:10px;min-height:44px;padding:0 14px;display:grid;place-items:center;font-weight:700;text-decoration:none;background:var(--note);color:#16181d}
@@ -309,6 +397,78 @@ setInterval(()=>{check();if(dayKey(0)!==lastDay){lastDay=dayKey(0);drawHours()}r
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();drawHours();if(ls.get('mz-dirty',false))sync()}});
 window.addEventListener('online',()=>{if(ls.get('mz-dirty',false))sync()});
 
+/* Startkarte: oben Merkzettel, unten Kalender */
+const UP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
+const DOWN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>';
+function showTab(t){
+  document.querySelectorAll('[data-view]').forEach(v=>v.hidden=v.dataset.view!==t);
+  const s=$('#switch');s.hidden=t==='home';
+  if(t==='merk'){s.className='toKal';s.innerHTML=DOWN+'Kalender'}
+  if(t==='kal'){s.className='toMerk';s.innerHTML=UP+'Merkzettel';kDraw()}
+  $('#card').className='card';
+  if(t==='home'){const o=tasks.filter(x=>!x.done&&(x.date===dayKey(0)||x.date===dayKey(1))).length;$('#hCount').textContent=o?`${o} offen für heute & morgen`:'Heute & morgen'}
+  scrollTo(0,0);
+}
+function nav(t){if(t!=='home'&&location.hash!=='#'+t)history.pushState(null,'','#'+t);showTab(t)}
+function go(t){$('#card').classList.add(t==='merk'?'go-merk':'go-kal');setTimeout(()=>nav(t),200)}
+const fromHash=()=>({'#merk':'merk','#neu':'merk','#kal':'kal','#kalender':'kal'})[location.hash]||'home';
+window.addEventListener('popstate',()=>showTab(fromHash()));
+$('#card').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
+let y0=null;
+$('#card').addEventListener('touchstart',e=>{y0=e.touches[0].clientY},{passive:true});
+$('#card').addEventListener('touchmove',e=>{if(y0===null)return;const dy=e.touches[0].clientY-y0;$('#card').classList.toggle('pull-down',dy>25);$('#card').classList.toggle('pull-up',dy<-25)},{passive:true});
+$('#card').addEventListener('touchend',e=>{if(y0===null)return;const dy=e.changedTouches[0].clientY-y0;y0=null;$('#card').classList.remove('pull-up','pull-down');if(dy>50)go('merk');else if(dy<-50)go('kal')});
+$('#switch').addEventListener('click',()=>{const t=$('#switch').classList.contains('toKal')?'kal':'merk';history.replaceState(null,'','#'+t);showTab(t)});
+$('h1').addEventListener('click',()=>{if(location.hash)history.back();else showTab('home')});
+
+/* Kalender: Termin an die Google-Kalender-App schicken */
+const WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
+const fromKey=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const compact=s=>s.replace(/-/g,'');
+let kDay=dayKey(0),kHour=null,kDur=1,kEarly=false,sent=ls.get('mz-sent',[]);
+function kLink(e){
+  const d0=compact(e.date);let dates;
+  if(e.dur===0){const n=fromKey(e.date);n.setDate(n.getDate()+1);dates=`${d0}/${compact(key(n))}`}
+  else{const end=fromKey(e.date);end.setHours(e.hour+e.dur);dates=`${d0}T${pad(e.hour)}0000/${compact(key(end))}T${pad(end.getHours())}0000`}
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(e.title)+'&dates='+dates+'&ctz=Europe/Berlin'+(e.place?'&location='+encodeURIComponent(e.place):'');
+}
+const kWhen=e=>{const d=fromKey(e.date);return d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'})+' · '+(e.dur===0?'ganztägig':`${e.hour}–${(e.hour+e.dur)%24} Uhr`)};
+function kEntry(){return{title:$('#kTitle').value.trim(),place:$('#kPlace').value.trim(),date:kDay,hour:kHour,dur:kDur}}
+function kDraw(){
+  const now=new Date(),isToday=kDay===dayKey(0),d=[];
+  for(let i=0;i<21;i++){const k=dayKey(i),dt=fromKey(k);d.push(`<button type="button" data-k="${k}" aria-pressed="${k===kDay}"><small>${i===0?'Heute':i===1?'Morgen':WD[dt.getDay()]}</small><b>${dt.getDate()}</b><small>${dt.toLocaleDateString('de-DE',{month:'short'})}</small></button>`)}
+  $('#kDates').innerHTML=d.join('');
+  $('#kDate').min=dayKey(0);if($('#kDate').value!==kDay)$('#kDate').value=kDay;
+  if(kHour!==null&&isToday&&kHour<now.getHours())kHour=null;
+  const h=[];for(let i=kEarly?0:6;i<24;i++){const past=isToday&&i<now.getHours();h.push(`<button type="button" data-h="${i}" aria-pressed="${kDur!==0&&kHour===i}" ${past||kDur===0?'disabled':''}>${i}</button>`)}
+  $('#kHours').innerHTML=h.join('');
+  $('#kMore').textContent=kEarly?'weniger Stunden':'frühe Stunden';
+  document.querySelectorAll('#kDur button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===kDur));
+  const e=kEntry(),ok=e.title&&(kDur===0||kHour!==null);
+  $('#kSum').textContent=(e.title||'Termin')+' – '+(kDur!==0&&kHour===null?fromKey(kDay).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})+', Uhrzeit wählen':kWhen(e));
+  $('#kSend').setAttribute('aria-disabled',!ok);$('#kSend').href=ok?kLink(e):'#';
+  const near=kDay===dayKey(0)||kDay===dayKey(1);$('.kAlso').style.display=near?'':'none';
+  $('#kList').innerHTML=sent.length?sent.map((s,i)=>`<div class="item"><span class="t">${esc(fromKey(s.date).toLocaleDateString('de-DE',{day:'numeric',month:'short'}))}<small>${s.dur===0?'ganztägig':pad(s.hour)+':00'}</small></span><div class="what">${esc(s.title)}${s.place?`<br><small style="color:var(--mute)">${esc(s.place)}</small>`:''}</div><div class="acts"><a href="${esc(kLink(s))}" target="_blank" rel="noopener" aria-label="Nochmal in den Kalender"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></a><button data-k-del="${i}" aria-label="Aus der Liste entfernen">${BIN}</button></div></div>`).join(''):'<div class="empty">Noch nichts geschickt.</div>';
+  $('#kCount').textContent=sent.length?sent.length:'';
+}
+$('#kDates').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;kDay=b.dataset.k;kDraw()});
+$('#kDate').addEventListener('change',e=>{if(e.target.value){kDay=e.target.value<dayKey(0)?dayKey(0):e.target.value;kDraw()}});
+$('#kHours').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b||b.disabled)return;kHour=+b.dataset.h;kDraw()});
+$('#kDur').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;kDur=+b.dataset.d;kDraw()});
+$('#kMore').addEventListener('click',()=>{kEarly=!kEarly;kDraw()});
+['#kTitle','#kPlace'].forEach(s=>$(s).addEventListener('input',kDraw));
+$('#kForm').addEventListener('submit',e=>e.preventDefault());
+$('#kList').addEventListener('click',e=>{const b=e.target.closest('[data-k-del]');if(!b)return;sent.splice(+b.dataset.kDel,1);ls.set('mz-sent',sent);kDraw()});
+$('#kSend').addEventListener('click',()=>{
+  const e=kEntry();if(!e.title||(kDur!==0&&kHour===null))return;
+  sent.unshift(e);sent=sent.slice(0,20);ls.set('mz-sent',sent);
+  if($('#kAlso').checked&&(e.date===dayKey(0)||e.date===dayKey(1))){
+    tasks.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),text:e.title+(e.place?' ('+e.place+')':''),kind:'termin',date:e.date,hour:e.dur===0?null:e.hour,done:false,created:Date.now()});save();render();
+  }
+  setTimeout(()=>{$('#kTitle').value='';$('#kPlace').value='';kHour=null;kDraw();toast('An den Kalender geschickt – dort nur noch „Speichern“ tippen.',false)},400);
+});
+
+showTab(fromHash());
 if(location.hash==='#neu')setTimeout(()=>$('#txt').focus(),300);
 drawHours();render();check();sync();
 }
