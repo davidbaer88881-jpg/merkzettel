@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Merkzettel</title>
+<meta name="claude:search" content="Eine installierbare Termin- und Aufgaben-App für heute und morgen. Man tippt kurz ein, was ansteht, wählt Heute oder Morgen und tippt eine Stunde an. Die Liste zeigt beide Tage mit großen Uhrzeiten, Abhaken, Löschen und Push-Erinnerungen aufs Handy. Wie ein Abreißblock oder Taschenkalender in Weiß, Tinte und Klebezettel-Gelb.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffd23f">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruhig, schnell, freundlich – ein Werkzeug für zwischendurch
+   IDEA: Abreißblock mit Klebezettel – oben schreiben, unten der Tag
+   PICTURE: das Eingabefeld + Stundenraster selbst, darunter die Zeitleiste
+   COLOUR/TYPE: Weiß, Tinte #16181d, Klebezettel-Gelb #ffd23f, Akzent Blau #2b59ff; Figtree
+   LAYOUT: eine Spalte, max 560px, Daumen-freundlich, 44px+ Ziele */
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f7,#101216);--card:light-dark(#fff,#1a1d23);--ink:light-dark(#16181d,#eef0f4);--mute:light-dark(#6b7180,#9097a6);--line:light-dark(#e3e5ea,#2a2e37);--note:#ffd23f;--noteInk:#16181d;--acc:light-dark(#2b59ff,#7b9bff);--soft:light-dark(#eef1ff,#20263a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:16px 14px 60px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:4px 2px 14px}
+h1{font-size:32px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em}
+#today{color:var(--mute);font-size:15px;white-space:nowrap}
+</style>
+<header><h1>Merkzettel</h1><span id="today"></span></header>
+
+<style>
+.pad{background:var(--note);color:var(--noteInk);border-radius:20px;padding:16px;box-shadow:0 10px 30px -12px rgba(0,0,0,.35)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:rgba(0,0,0,.08);padding:5px;border-radius:14px}
+.seg button{border:0;background:transparent;border-radius:10px;min-height:46px;font-weight:700;font-size:17px;color:var(--noteInk)}
+.seg button[aria-pressed=true]{background:#16181d;color:#fff}
+#txt{width:100%;margin:12px 0 10px;border:0;border-radius:14px;padding:14px 16px;font:600 18px Figtree,sans-serif;background:#fff;color:#16181d;min-height:54px}
+#txt::placeholder{color:#8a8f9b;font-weight:400}
+.kind{display:flex;gap:6px;margin-bottom:10px}
+.kind button{flex:1;border:2px solid #16181d;background:transparent;border-radius:999px;min-height:42px;font-weight:600;color:var(--noteInk)}
+.kind button[aria-pressed=true]{background:#16181d;color:#fff}
+.lbl{font-size:14px;font-weight:600;margin:2px 2px 6px;display:flex;justify-content:space-between}
+.hours{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.hours button{border:0;background:rgba(255,255,255,.75);border-radius:12px;min-height:46px;font-weight:700;font-size:16px;color:#16181d;font-variant-numeric:tabular-nums;transition:transform .12s}
+.hours button:active{transform:scale(.94)}
+.hours button[aria-pressed=true]{background:#16181d;color:#fff}
+.hours button:disabled{opacity:.3;cursor:default}
+.hours .wide{grid-column:span 2;font-size:14px}
+#more{border:0;background:none;font-size:14px;font-weight:600;text-decoration:underline;color:var(--noteInk);padding:0}
+#add{width:100%;margin-top:12px;border:0;border-radius:14px;min-height:56px;background:#16181d;color:#fff;font-weight:800;font-size:18px}
+#add:disabled{opacity:.45}
+</style>
+<form class="pad" id="form" autocomplete="off">
+  <div class="seg" role="group" aria-label="Tag">
+    <button type="button" data-day="0" aria-pressed="true">Heute</button>
+    <button type="button" data-day="1" aria-pressed="false">Morgen</button>
+  </div>
+  <input id="txt" placeholder="Was steht an?" maxlength="120" enterkeyhint="done">
+  <div class="kind" role="group" aria-label="Art">
+    <button type="button" data-kind="aufgabe" aria-pressed="true">Aufgabe</button>
+    <button type="button" data-kind="termin" aria-pressed="false">Termin</button>
+  </div>
+  <div class="lbl"><span>Uhrzeit</span><button type="button" id="more">frühe Stunden</button></div>
+  <div class="hours" id="hours"></div>
+  <button id="add" type="submit" disabled>Merken</button>
+</form>
+
+<style>
+.day{margin-top:26px}
+.day h2{font-size:20px;margin:0 4px 8px;display:flex;justify-content:space-between;align-items:baseline}
+.day h2 small{font-size:14px;color:var(--mute);font-weight:600}
+.list{background:var(--card);border-radius:18px;border:1px solid var(--line);overflow:hidden}
+.item{display:grid;grid-template-columns:62px 44px 1fr auto;align-items:center;gap:6px;padding:8px 8px 8px 12px;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.t{font-weight:800;font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.t.none{font-size:13px;color:var(--mute);font-weight:600}
+.chk{width:44px;height:44px;border-radius:50%;border:0;background:none;display:grid;place-items:center}
+.chk span{width:26px;height:26px;border-radius:50%;border:2.5px solid var(--mute);display:grid;place-items:center}
+.item.done .chk span{background:var(--acc);border-color:var(--acc)}
+.item.done .chk span::after{content:"";width:10px;height:6px;border:solid #fff;border-width:0 0 3px 3px;transform:translateY(-1px) rotate(-45deg)}
+.what{overflow-wrap:anywhere;font-size:17px;line-height:1.3}
+.what em{display:inline-block;font-style:normal;font-size:12px;font-weight:700;background:var(--soft);color:var(--acc);border-radius:6px;padding:1px 6px;margin-right:6px;vertical-align:2px}
+.item.done .what{text-decoration:line-through;color:var(--mute)}
+.item.now .t{color:var(--acc)}
+.acts{display:flex}
+.acts a,.acts button{width:44px;height:44px;display:grid;place-items:center;border:0;background:none;border-radius:12px;color:var(--mute)}
+.acts a{color:var(--acc)}
+.acts svg{width:22px;height:22px}
+.empty{padding:18px 16px;color:var(--mute);font-size:15px}
+.late .list{border-color:#e8a33d}
+</style>
+<section class="day late" id="sLate" hidden><h2>Liegen geblieben <small id="cLate"></small></h2><div class="list" id="lLate"></div></section>
+<section class="day"><h2>Heute <small id="c0"></small></h2><div class="list" id="l0"></div></section>
+<section class="day"><h2>Morgen <small id="c1"></small></h2><div class="list" id="l1"></div></section>
+
+<style>
+.set{margin-top:30px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.set h2{font-size:20px;margin:0 0 4px}
+.set p{margin:0 0 12px;color:var(--mute);font-size:15px}
+.big{width:100%;border:0;border-radius:14px;min-height:52px;font-weight:800;font-size:17px;background:var(--acc);color:#fff}
+.big.off{background:var(--soft);color:var(--acc)}
+.opt{margin-top:14px}
+.opt .lbl{color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;min-height:42px;padding:0 14px;font-weight:600;font-size:15px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row2{display:flex;gap:8px;margin-top:14px}
+.row2 button{flex:1;border:1.5px solid var(--line);background:transparent;border-radius:12px;min-height:46px;font-weight:600}
+#inst{margin-top:12px}
+.hint{font-size:14px;color:var(--mute);margin-top:10px}
+#pushOpts[hidden],#inst[hidden]{display:none}
+</style>
+<section class="set" id="settings">
+  <h2>Erinnerungen</h2>
+  <p id="pState">Lass dich wie bei anderen Apps benachrichtigen – auch wenn der Merkzettel zu ist.</p>
+  <button class="big" id="pBtn">Benachrichtigungen einschalten</button>
+  <div id="pushOpts" hidden>
+    <div class="opt"><div class="lbl"><span>Erinnern</span></div>
+      <div class="chips" id="lead">
+        <button data-l="0">zur Uhrzeit</button><button data-l="10">10 Min vorher</button><button data-l="30">30 Min vorher</button><button data-l="60">1 Std vorher</button>
+      </div></div>
+    <div class="opt"><div class="chips" id="morning"><button data-m="1">Morgens um 7 ein Überblick</button></div></div>
+    <div class="row2"><button id="pTest">Test-Benachrichtigung</button></div>
+  </div>
+  <button class="big off" id="inst" hidden>App installieren</button>
+  <p class="hint" id="instHint"></p>
+</section>
+
+
+<style>
+#toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,140%);width:min(520px,calc(100% - 24px));background:#16181d;color:#fff;border-radius:16px;padding:12px 12px 12px 16px;display:flex;gap:10px;align-items:center;transition:transform .25s;box-shadow:0 12px 30px rgba(0,0,0,.35);z-index:5}
+#toast.show{transform:translate(-50%,0)}
+#toast p{margin:0;flex:1;font-size:15px}
+#toast a,#toast button{flex:none;border:0;border-radius:10px;min-height:44px;padding:0 14px;display:grid;place-items:center;font-weight:700;text-decoration:none;background:var(--note);color:#16181d}
+#toast [hidden]{display:none}
+#toast button.x{background:transparent;color:#fff;padding:0 8px}
+#ring{position:fixed;inset:0;background:rgba(10,12,16,.6);display:grid;place-items:center;padding:20px;z-index:6}
+#ring[hidden]{display:none}
+#ring div{background:var(--note);color:#16181d;border-radius:22px;padding:24px;max-width:380px;width:100%;text-align:center}
+#ring b{display:block;font-size:44px;line-height:1;margin-bottom:8px}
+#ring p{font-size:20px;font-weight:700;margin:0 0 18px;overflow-wrap:anywhere}
+#ring button{border:0;border-radius:14px;min-height:52px;width:100%;background:#16181d;color:#fff;font-weight:800;font-size:17px}
+</style>
+<div id="toast" role="status"><p id="tMsg"></p><button id="tOn">Erinnern</button><button class="x" id="tX" aria-label="Schließen">✕</button></div>
+<div id="ring" hidden role="alertdialog" aria-modal="true"><div><b id="rT"></b><p id="rW"></p><button id="rOk">Okay, erledige ich</button></div></div>
+
+</div>
+<script>
+{
+const API='https://jrbfbvlwngvjzddfuesu.supabase.co/functions/v1/merkzettel';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const dayKey=o=>{const d=new Date();d.setDate(d.getDate()+o);return key(d)};
+const BIN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>';
+const ls={get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+let tasks=ls.get('mz-tasks',[]),day=0,kind='aufgabe',hour=null,early=false;
+let lead=ls.get('mz-lead',0),morning=ls.get('mz-morning',true),pushOn=false;
+let devKey=ls.get('mz-key',null);
+if(!devKey){const a=new Uint8Array(24);crypto.getRandomValues(a);devKey=[...a].map(b=>b.toString(16).padStart(2,'0')).join('');ls.set('mz-key',devKey)}
+
+const api=(action,data={})=>fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,key:devKey,...data})}).then(r=>r.json());
+
+/* Abgleich mit dem Erinnerungs-Server */
+let syncT;
+function sync(){clearTimeout(syncT);syncT=setTimeout(()=>{
+  const cut=dayKey(-14);
+  api('sync',{tasks:tasks.filter(t=>t.date>=cut||!t.done).map(t=>({...t,lead}))}).then(()=>ls.set('mz-dirty',false)).catch(()=>{});
+},600);ls.set('mz-dirty',true)}
+function save(){ls.set('mz-tasks',tasks);sync()}
+function del(id){tasks=tasks.filter(t=>t.id!==id);save();render()}
+
+function drawHours(){
+  const now=new Date(),from=early?0:6,h=[];
+  if(hour!==null&&day===0&&hour<now.getHours())hour=null;
+  for(let i=from;i<24;i++){const past=day===0&&i<now.getHours();h.push(`<button type="button" data-h="${i}" aria-pressed="${hour===i}" ${past?'disabled':''}>${i}</button>`)}
+  h.push(`<button type="button" class="wide" data-h="-1" aria-pressed="${hour===null}">ohne Zeit</button>`);
+  $('#hours').innerHTML=h.join('');
+  $('#more').textContent=early?'weniger Stunden':'frühe Stunden';
+}
+
+function row(t,showDate){
+  const now=new Date(),isNow=t.date===key(now)&&t.hour===now.getHours();
+  const time=t.hour==null?`<span class="t none">${showDate?esc(t.date.slice(8)+'.'+t.date.slice(5,7)+'.'):'–'}</span>`:`<span class="t">${pad(t.hour)}:00</span>`;
+  return `<div class="item${t.done?' done':''}${isNow&&!t.done?' now':''}" data-id="${esc(t.id)}">${time}
+  <button class="chk" data-a="done" aria-label="Erledigt"><span></span></button>
+  <div class="what">${t.kind==='termin'?'<em>Termin</em>':''}${esc(t.text)}</div>
+  <div class="acts"><button data-a="del" aria-label="Löschen">${BIN}</button></div></div>`;
+}
+const sort=(a,b)=>(a.hour??-1)-(b.hour??-1)||a.created-b.created;
+
+function render(){
+  $('#today').textContent=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
+  [0,1].forEach(o=>{
+    const list=tasks.filter(t=>t.date===dayKey(o)).sort(sort),open=list.filter(t=>!t.done).length;
+    $('#l'+o).innerHTML=list.length?list.map(t=>row(t)).join(''):`<div class="empty">${o?'Für morgen ist noch nichts geplant.':'Heute ist alles frei.'}</div>`;
+    $('#c'+o).textContent=list.length?`${open} offen`:'';
+  });
+  const late=tasks.filter(t=>t.date<dayKey(0)&&!t.done).sort((a,b)=>a.date<b.date?-1:1);
+  $('#sLate').hidden=!late.length;$('#lLate').innerHTML=late.map(t=>row(t,true)).join('');$('#cLate').textContent=late.length+' offen';
+}
+
+document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b)return;day=+b.dataset.day;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawHours()});
+document.querySelector('.kind').addEventListener('click',e=>{const b=e.target.closest('[data-kind]');if(!b)return;kind=b.dataset.kind;document.querySelectorAll('.kind button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+$('#hours').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b||b.disabled)return;const v=+b.dataset.h;hour=v<0?null:v;drawHours()});
+$('#more').addEventListener('click',()=>{early=!early;drawHours()});
+$('#txt').addEventListener('input',()=>{$('#add').disabled=!$('#txt').value.trim()});
+
+let tTimer;
+function toast(msg,offerPush){$('#tMsg').textContent=msg;$('#tOn').hidden=!offerPush;$('#toast').classList.add('show');clearTimeout(tTimer);tTimer=setTimeout(()=>$('#toast').classList.remove('show'),6000)}
+$('#tX').addEventListener('click',()=>$('#toast').classList.remove('show'));
+$('#tOn').addEventListener('click',()=>{$('#toast').classList.remove('show');enablePush()});
+
+$('#form').addEventListener('submit',e=>{
+  e.preventDefault();const text=$('#txt').value.trim();if(!text)return;
+  const t={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),text,kind,date:dayKey(day),hour,done:false,created:Date.now()};
+  tasks.push(t);save();render();
+  $('#txt').value='';$('#add').disabled=true;hour=null;drawHours();
+  const when=`${day?'Morgen':'Heute'}${t.hour!=null?' um '+t.hour+' Uhr':''}`;
+  if(pushOn&&t.hour!=null)toast(`${when} – ich erinnere dich ${lead?lead===60?'1 Std vorher':lead+' Min vorher':'pünktlich'}.`,false);
+  else toast(`${when} gemerkt.`,!pushOn&&t.hour!=null&&'PushManager' in window);
+  unlockAudio();
+});
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const id=b.closest('.item').dataset.id,t=tasks.find(x=>x.id===id);if(!t)return;
+  if(b.dataset.a==='done'){t.done=!t.done;save();render()}else del(id);
+});
+
+/* Benachrichtigungen */
+let reg=null;
+const b64=s=>{const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+function drawPush(msg){
+  const ok='serviceWorker' in navigator&&'PushManager' in window;
+  $('#pushOpts').hidden=!pushOn;
+  $('#pBtn').textContent=pushOn?'Benachrichtigungen ausschalten':'Benachrichtigungen einschalten';
+  $('#pBtn').classList.toggle('off',pushOn);
+  $('#pState').textContent=msg||(!ok?'Dieser Browser kann keine Benachrichtigungen. Öffne die App in Chrome und installiere sie.'
+    :Notification.permission==='denied'?'Benachrichtigungen sind blockiert. Erlaube sie in den Handy-Einstellungen unter Apps → Merkzettel (bzw. Chrome) → Benachrichtigungen.'
+    :pushOn?'An – dein Handy meldet sich zu jedem Eintrag mit Uhrzeit, auch wenn die App zu ist.':'Lass dich wie bei anderen Apps benachrichtigen – auch wenn der Merkzettel zu ist.');
+  $('#pBtn').disabled=!ok;
+  document.querySelectorAll('#lead button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.l===lead));
+  $('#morning button').setAttribute('aria-pressed',morning);
+}
+async function enablePush(){
+  try{
+    if(!reg)reg=await navigator.serviceWorker.ready;
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted'){drawPush();return}
+    $('#pState').textContent='Wird eingeschaltet …';
+    const {key}=await api('vapid');
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(key)});
+    const r=await api('subscribe',{sub:sub.toJSON(),morning});
+    if(!r.ok)throw new Error();
+    pushOn=true;sync();drawPush();
+  }catch(e){drawPush('Das hat nicht geklappt – bist du online? Versuch es gleich noch mal.')}
+}
+async function disablePush(){
+  try{const sub=await reg.pushManager.getSubscription();if(sub){await api('unsubscribe',{endpoint:sub.endpoint});await sub.unsubscribe()}}catch(e){}
+  pushOn=false;drawPush();
+}
+$('#pBtn').addEventListener('click',()=>pushOn?disablePush():enablePush());
+$('#lead').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;lead=+b.dataset.l;ls.set('mz-lead',lead);drawPush();sync()});
+$('#morning').addEventListener('click',()=>{morning=!morning;ls.set('mz-morning',morning);drawPush();api('prefs',{morning}).catch(()=>{})});
+$('#pTest').addEventListener('click',async()=>{$('#pTest').textContent='Gesendet …';try{const r=await api('test');$('#pTest').textContent=r.sent?'Kommt gleich an':'Nicht angekommen – nochmal einschalten'}catch(e){$('#pTest').textContent='Offline?'}setTimeout(()=>$('#pTest').textContent='Test-Benachrichtigung',4000)});
+
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').then(async r=>{reg=r;await navigator.serviceWorker.ready;
+    const sub=await r.pushManager.getSubscription();pushOn=!!sub&&Notification.permission==='granted';
+    if(pushOn)api('subscribe',{sub:sub.toJSON(),morning}).catch(()=>{});
+    drawPush();
+  }).catch(()=>drawPush());
+}else drawPush();
+
+/* Installieren */
+let installEv=null;
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;$('#inst').hidden=false;$('#instHint').textContent=''});
+$('#inst').addEventListener('click',async()=>{if(!installEv)return;installEv.prompt();const c=await installEv.userChoice;if(c.outcome==='accepted'){$('#inst').hidden=true}installEv=null});
+window.addEventListener('appinstalled',()=>{$('#inst').hidden=true;$('#instHint').textContent='Installiert – du findest den Merkzettel jetzt bei deinen Apps.'});
+if(!standalone)setTimeout(()=>{if(!installEv)$('#instHint').textContent='Zum Installieren: in Chrome oben rechts auf ⋮ tippen → „App installieren“ (oder „Zum Startbildschirm hinzufügen“).'},2500);
+
+/* Erinnerung in der offenen App (falls Benachrichtigungen aus sind) */
+let ac=null;const rung=new Set();
+function unlockAudio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
+document.addEventListener('pointerdown',unlockAudio,{once:true});
+function beep(){if(!ac)return;try{[0,.35,.7].forEach(s=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.setValueAtTime(.0001,ac.currentTime+s);g.gain.exponentialRampToValueAtTime(.3,ac.currentTime+s+.02);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+s+.25);o.connect(g).connect(ac.destination);o.start(ac.currentTime+s);o.stop(ac.currentTime+s+.3)})}catch(e){}}
+function check(){
+  if(pushOn)return;
+  const now=new Date(),k=key(now);
+  for(const t of tasks){if(t.done||t.hour==null||t.date!==k||rung.has(t.id))continue;
+    const at=new Date(now);at.setHours(t.hour,0,0,0);const diff=now-at;
+    if(diff>=0&&diff<15*60000){rung.add(t.id);$('#rT').textContent=pad(t.hour)+':00';$('#rW').textContent=t.text;$('#ring').hidden=false;beep();if(navigator.vibrate)try{navigator.vibrate([200,100,200])}catch(e){}break}
+    if(diff>=15*60000)rung.add(t.id);}
+}
+$('#rOk').addEventListener('click',()=>{$('#ring').hidden=true;render()});
+let lastDay=dayKey(0);
+setInterval(()=>{check();if(dayKey(0)!==lastDay){lastDay=dayKey(0);drawHours()}render()},20000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();drawHours();if(ls.get('mz-dirty',false))sync()}});
+window.addEventListener('online',()=>{if(ls.get('mz-dirty',false))sync()});
+
+if(location.hash==='#neu')setTimeout(()=>$('#txt').focus(),300);
+drawHours();render();check();sync();
+}
+</script>
+</body>
+</html>
