@@ -591,6 +591,14 @@ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const NUM={ein:1,eine:1,einen:1,eins:1,zwei:2,drei:3,vier:4,'fünf':5,sechs:6,sieben:7,acht:8,neun:9,zehn:10,elf:11,'zwölf':12};
 const MON=['januar','februar','märz','april','mai','juni','juli','august','september','oktober','november','dezember'];
 const WDL=['sonntag','montag','dienstag','mittwoch','donnerstag','freitag','samstag'];
+const STOP=new Set('hallo hi hey servus moin grüß gott hallöchen ein eine einen einem einer dass das ich du er sie wir ihr man dann da dort noch schon habe hab hätte hast hat haben muss musst müssen soll sollte sollst will willst möchte möchtest würde gerne gern bitte mal jetzt also ja nein okay ok genau so halt eben auch wieder dir mir mich uns ist bin sind wäre war wird werde wirst äh ähm hm danke nochmal einfach irgendwie eigentlich trag trage trägst eintragen ein notier schreib merk erinnere erinner daran wichtig'.split(' '));
+const KEEP_END=new Set(['und','mit','bei','beim','zum','zur','für','in','im','an','am','um','von','vom','zu']);
+function cleanTitle(t){
+  let w=t.replace(/[.,;:!?„“"]/g,' ').split(/\s+/).filter(x=>x&&!STOP.has(x.toLowerCase()));
+  while(w.length&&(KEEP_END.has(w[0].toLowerCase())||/^(?:der|die|den|dem|des)$/i.test(w[0])))w.shift();
+  while(w.length&&KEEP_END.has(w[w.length-1].toLowerCase()))w.pop();
+  t=w.join(' ');return t.charAt(0).toUpperCase()+t.slice(1);
+}
 function parseVoice(raw){
   let s=' '+raw.replace(/[,!?]/g,' ')+' ',date=null,hour=null,min=0,dur=null,am=false,pm=false;
   s=s.replace(/\s(?:äh+m?|ähm|öhm|hm+|also|okay|ok|halt|mal|eigentlich|irgendwie|genau|ja|so|bitte|danke|nochmal)(?=\s)/gi,' ');
@@ -619,7 +627,7 @@ function parseVoice(raw){
   s=s.replace(/^\s*(?:bitte )?(?:erinnere? mich (?:daran )?(?:an )?|ich muss |ich hab(?:e)? |trag(?:e)? (?:mir )?(?:bitte )?(?:ein(?:en)? )?|neuer? |neuen )/i,' ');
   s=s.replace(/^\s*(?:termin|aufgabe)(?: (?:ein|eintragen))?\s/i,' ').replace(/\s(?:ein|eintragen|einen termin)\s*$/i,' ');
   let title=s.replace(/\s+/g,' ').trim().replace(/^(?:am|um|zum|den|dass|zu|und|für|an)\s+/i,'').replace(/\s+(?:am|um|zum|und|für|ein)$/i,'').trim();
-  title=title.charAt(0).toUpperCase()+title.slice(1);
+  title=cleanTitle(title);
   return {title,date,hour,min,dur,durMin:null,place:null,kind};
 }
 let rec=null,heard='',vTarget='merk';
@@ -637,7 +645,7 @@ async function think(text){
   let p=null;
   try{
     const r=await Promise.race([gapi('parse',{text}),new Promise((_,j)=>setTimeout(()=>j('timeout'),7000))]);
-    if(r&&r.ok&&r.title)p={title:r.title,date:r.date,hour:r.hour,min:r.min||0,dur:r.all_day?0:null,durMin:r.dur_min,place:r.place,kind:r.kind};
+    if(r&&r.ok&&r.title)p={title:cleanTitle(r.title)||r.title,date:r.date,hour:r.hour,min:r.min||0,dur:r.all_day?0:null,durMin:r.dur_min,place:r.place,kind:r.kind};
   }catch(e){}
   $('#listen').hidden=true;$('#lStop').disabled=false;$('#lHelp').textContent=HELP;
   useVoice(text,p);
