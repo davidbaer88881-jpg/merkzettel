@@ -196,6 +196,12 @@ h1{cursor:pointer}
 .kAlso{display:flex;align-items:center;gap:10px;margin:12px 2px 0;font-size:15px;font-weight:600}
 .kAlso input{width:22px;height:22px;accent-color:#16181d}
 #kSum{margin:10px 2px 0;font-size:15px;font-weight:600;min-height:22px}
+.gbox{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.gbox p{margin:0;flex:1 1 200px;font-size:15px;color:var(--mute)}
+.gbox p b{color:var(--ink)}
+.gbox button{border:0;border-radius:12px;min-height:46px;padding:0 16px;font-weight:800;background:#2b59ff;color:#fff}
+.gbox.on button{background:transparent;color:var(--mute);border:1.5px solid var(--line);font-weight:600}
+#kSend.busy{opacity:.6;pointer-events:none}
 .sent .item{grid-template-columns:70px 1fr auto}
 .sent .t{font-size:15px;line-height:1.25}
 .sent .t small{display:block;font-size:13px;color:var(--mute);font-weight:600}
@@ -217,7 +223,7 @@ h1{cursor:pointer}
     <a id="kSend" href="#" target="_blank" rel="noopener" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>In meinen Kalender schicken</a>
     <label class="kAlso"><input type="checkbox" id="kAlso" checked> Auch hier im Merkzettel erinnern (heute/morgen)</label>
   </form>
-  <p class="hint" style="margin:10px 4px 0">Die Google-Kalender-App öffnet sich mit allem schon ausgefüllt. Du tippst nur noch auf „Speichern“.</p>
+  <div class="gbox" id="gBox"><p id="gText">Verbinde einmal dein Google-Konto – dann landet jeder Termin von selbst in deinem Kalender.</p><button type="button" id="gBtn">Mit Google verbinden</button></div>
   <section class="day sent"><h2>Zuletzt geschickt <small id="kCount"></small></h2><div class="list" id="kList"></div></section>
 </div>
 
@@ -468,13 +474,49 @@ $('#kMore').addEventListener('click',()=>{kEarly=!kEarly;kDraw()});
 ['#kTitle','#kPlace'].forEach(s=>$(s).addEventListener('input',kDraw));
 $('#kForm').addEventListener('submit',e=>e.preventDefault());
 $('#kList').addEventListener('click',e=>{const b=e.target.closest('[data-k-del]');if(!b)return;sent.splice(+b.dataset.kDel,1);ls.set('mz-sent',sent);kDraw()});
-$('#kSend').addEventListener('click',()=>{
+/* Google-Kalender direkt (ohne Speichern-Tippen) */
+const GAPI='https://jrbfbvlwngvjzddfuesu.supabase.co/functions/v1/merkzettel-google';
+const gapi=(action,data={})=>fetch(GAPI,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,key:devKey,...data})}).then(r=>r.json());
+let gOn=ls.get('mz-google',false),gMail=ls.get('mz-google-mail','');
+function gDraw(){
+  $('#gBox').classList.toggle('on',gOn);
+  if(gOn){$('#gText').innerHTML='';const b=document.createElement('b');b.textContent='✓ Mit Google verbunden';$('#gText').append(b,document.createTextNode(gMail?' – '+gMail:''),document.createElement('br'),document.createTextNode('Termine werden direkt eingetragen.'));$('#gBtn').textContent='Trennen'}
+  else{$('#gText').textContent='Verbinde einmal dein Google-Konto – dann landet jeder Termin von selbst in deinem Kalender, ohne „Speichern“.';$('#gBtn').textContent='Mit Google verbinden'}
+  $('#kSend').lastChild.textContent=gOn?'In meinen Kalender eintragen':'In meinen Kalender schicken';
+}
+function gCheck(){gapi('status').then(r=>{if(typeof r.connected==='boolean'){gOn=r.connected;gMail=r.email||'';ls.set('mz-google',gOn);ls.set('mz-google-mail',gMail);gDraw()}}).catch(()=>{})}
+$('#gBtn').addEventListener('click',async()=>{
+  if(gOn){if($('#gBtn').dataset.sure!=='1'){$('#gBtn').dataset.sure='1';$('#gBtn').textContent='Wirklich trennen?';setTimeout(()=>{$('#gBtn').dataset.sure='';gDraw()},4000);return}
+    $('#gBtn').dataset.sure='';await gapi('disconnect').catch(()=>{});gOn=false;ls.set('mz-google',false);gDraw();return}
+  $('#gBtn').textContent='Einen Moment …';
+  try{const r=await gapi('start');if(r.url){location.href=r.url;return}
+    toast(r.error==='not_configured'?'Die Google-Verbindung ist noch nicht fertig eingerichtet.':'Das hat nicht geklappt – versuch es gleich noch mal.',false)}catch(e){toast('Keine Verbindung – bist du online?',false)}
+  gDraw();
+});
+{const q=new URLSearchParams(location.search).get('g');if(q){history.replaceState(null,'',location.pathname+location.hash);
+  const m={ok:'Verbunden! Termine landen jetzt direkt in deinem Google Kalender.',abgebrochen:'Verbindung abgebrochen.',abgelaufen:'Das hat zu lange gedauert – bitte nochmal verbinden.',fehler:'Google hat die Verbindung nicht bestätigt. Versuch es nochmal.'};
+  setTimeout(()=>toast(m[q]||m.fehler,false),400)}}
+gDraw();gCheck();
+
+$('#kSend').addEventListener('click',async ev=>{
   const e=kEntry();if(!e.title||(kDur!==0&&kHour===null))return;
+  if(gOn){
+    ev.preventDefault();$('#kSend').classList.add('busy');
+    try{
+      const r=await gapi('event',{event:e});
+      if(!r.ok){
+        if(r.error==='not_connected'){gOn=false;ls.set('mz-google',false);gDraw();toast('Die Google-Verbindung ist weg – bitte neu verbinden.',false)}
+        else toast('Google hat den Termin nicht angenommen. Versuch es nochmal.',false);
+        $('#kSend').classList.remove('busy');return;
+      }
+    }catch(x){toast('Keine Verbindung – Termin wurde nicht eingetragen.',false);$('#kSend').classList.remove('busy');return}
+    $('#kSend').classList.remove('busy');
+  }
   sent.unshift(e);sent=sent.slice(0,20);ls.set('mz-sent',sent);
   if($('#kAlso').checked&&(e.date===dayKey(0)||e.date===dayKey(1))){
     tasks.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),text:e.title+(e.place?' ('+e.place+')':''),kind:'termin',date:e.date,hour:e.dur===0?null:e.hour,done:false,created:Date.now()});save();render();
   }
-  setTimeout(()=>{$('#kTitle').value='';$('#kPlace').value='';kHour=null;kDraw();toast('An den Kalender geschickt – dort nur noch „Speichern“ tippen.',false)},400);
+  setTimeout(()=>{$('#kTitle').value='';$('#kPlace').value='';kHour=null;kDraw();toast(gOn?'✓ Steht in deinem Google Kalender.':'An den Kalender geschickt – dort nur noch „Speichern“ tippen.',false)},gOn?0:400);
 });
 
 showTab(fromHash());
