@@ -32,9 +32,13 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 <style>
 header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:4px 2px 14px}
 h1{font-size:32px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em}
-#today{color:var(--mute);font-size:15px;white-space:nowrap}
+#today{color:var(--mute);font-size:15px;white-space:nowrap;margin-left:auto}
+header{align-items:center}
+#gear{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;color:var(--mute)}
+#gear svg{width:22px;height:22px}
+@media(max-width:360px){#today{display:none}}
 </style>
-<header><h1>Merkzettel</h1><span id="today"></span></header>
+<header><h1>Merkzettel</h1><span id="today"></span><button id="gear" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
 
 <style>
 [data-view][hidden]{display:none}
@@ -164,21 +168,7 @@ form[hidden],.slot[hidden]{display:none}
 .hint{font-size:14px;color:var(--mute);margin-top:10px}
 #pushOpts[hidden],#inst[hidden]{display:none}
 </style>
-<section class="set" id="settings">
-  <h2>Erinnerungen</h2>
-  <p id="pState">Lass dich wie bei anderen Apps benachrichtigen – auch wenn der Merkzettel zu ist.</p>
-  <button class="big" id="pBtn">Benachrichtigungen einschalten</button>
-  <div id="pushOpts" hidden>
-    <div class="opt"><div class="lbl"><span>Erinnern</span></div>
-      <div class="chips" id="lead">
-        <button data-l="0">zur Uhrzeit</button><button data-l="10">10 Min vorher</button><button data-l="30">30 Min vorher</button><button data-l="60">1 Std vorher</button>
-      </div></div>
-    <div class="opt"><div class="chips" id="morning"><button data-m="1">Morgens um 7 ein Überblick</button></div></div>
-    <div class="row2"><button id="pTest">Test-Benachrichtigung</button></div>
-  </div>
-  <button class="big off" id="inst" hidden>App installieren</button>
-  <p class="hint" id="instHint"></p>
-</section>
+
 </div>
 
 <style>
@@ -234,7 +224,8 @@ form[hidden],.slot[hidden]{display:none}
     <a id="kSend" href="#" target="_blank" rel="noopener" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>In meinen Kalender schicken</a>
     <label class="kAlso"><input type="checkbox" id="kAlso" checked> Auch hier im Merkzettel erinnern (heute/morgen)</label>
   </form>
-  <div class="gbox" id="gBox"><p id="gText">Verbinde einmal dein Google-Konto – dann landet jeder Termin von selbst in deinem Kalender.</p><button type="button" id="gBtn">Mit Google verbinden</button></div>
+  <p class="hint" id="gHint" style="margin:10px 4px 0">Tipp: Über ⚙ mit Google verbinden – dann wird ohne „Speichern“ direkt eingetragen.</p>
+
   <section class="day sent"><h2>Zuletzt eingetragen <small id="kCount"></small></h2><div class="list" id="kList"></div></section>
 </div>
 
@@ -253,6 +244,39 @@ form[hidden],.slot[hidden]{display:none}
 #ring p{font-size:20px;font-weight:700;margin:0 0 18px;overflow-wrap:anywhere}
 #ring button{border:0;border-radius:14px;min-height:52px;width:100%;background:#16181d;color:#fff;font-weight:800;font-size:17px}
 </style>
+
+<style>
+#setPanel{position:fixed;inset:0;z-index:7;background:rgba(10,12,16,.5);display:flex;align-items:flex-end;justify-content:center}
+#setPanel[hidden]{display:none}
+#setPanel .sheet{background:var(--bg);width:min(560px,100%);max-height:92svh;overflow:auto;border-radius:24px 24px 0 0;padding:16px 14px calc(24px + env(safe-area-inset-bottom));animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.shead{display:flex;align-items:center;justify-content:space-between;margin:2px 4px 4px}
+.shead h2{font-size:24px;margin:0;font-weight:800}
+.shead button{width:44px;height:44px;border:0;border-radius:50%;background:var(--card);border:1px solid var(--line);font-size:20px;font-weight:700}
+#setPanel .set{margin-top:14px}
+#setPanel .gbox{margin-top:14px;display:block}
+#setPanel .gbox h2{font-size:20px;margin:0 0 4px}
+#setPanel .gbox p{margin:0 0 12px}
+#setPanel .gbox button{width:100%;min-height:52px}
+</style>
+<div id="setPanel" hidden role="dialog" aria-modal="true" aria-label="Einstellungen"><div class="sheet">
+  <div class="shead"><h2>Einstellungen</h2><button type="button" id="setClose" aria-label="Schließen">✕</button></div>
+<section class="set">
+  <h2>Erinnerungen</h2>
+  <p id="pState">Lass dich wie bei anderen Apps benachrichtigen – auch wenn der Merkzettel zu ist.</p>
+  <button class="big" id="pBtn">Benachrichtigungen einschalten</button>
+  <div id="pushOpts" hidden>
+    <div class="opt"><div class="lbl"><span>Erinnern</span></div>
+      <div class="chips" id="lead">
+        <button data-l="0">zur Uhrzeit</button><button data-l="10">10 Min vorher</button><button data-l="30">30 Min vorher</button><button data-l="60">1 Std vorher</button>
+      </div></div>
+    <div class="opt"><div class="chips" id="morning"><button data-m="1">Morgens um 7 ein Überblick</button></div></div>
+    <div class="row2"><button id="pTest">Test-Benachrichtigung</button></div>
+  </div>
+</section>
+  <section class="gbox" id="gBox"><h2>Google Kalender</h2><p id="gText">Verbinde einmal dein Google-Konto – dann landet jeder Termin von selbst in deinem Kalender.</p><button type="button" id="gBtn">Mit Google verbinden</button></section>
+  <section class="set"><h2>App</h2><button class="big off" id="inst" hidden>App installieren</button><p class="hint" id="instHint" style="margin:0">Der Merkzettel läuft als App auf deinem Handy.</p></section>
+</div></div>
 <div id="toast" role="status"><p id="tMsg"></p><button id="tOn">Erinnern</button><button class="x" id="tX" aria-label="Schließen">✕</button></div>
 <div id="ring" hidden role="alertdialog" aria-modal="true"><div><b id="rT"></b><p id="rW"></p><button id="rOk">Okay, erledige ich</button></div></div>
 
@@ -304,7 +328,7 @@ function row(t,showDate){
 const sort=(a,b)=>(a.hour??-1)-(b.hour??-1)||a.created-b.created;
 
 function render(){
-  $('#today').textContent=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
+  $('#today').textContent=new Date().toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'});
   [0,1].forEach(o=>{
     const list=tasks.filter(t=>t.date===dayKey(o)).sort(sort),open=list.filter(t=>!t.done).length;
     $('#l'+o).innerHTML=list.length?list.map(t=>row(t)).join(''):`<div class="empty">${o?'Für morgen ist noch nichts geplant.':'Heute ist alles frei.'}</div>`;
@@ -494,6 +518,7 @@ function gDraw(){
   $('#gBox').classList.toggle('on',gOn);
   if(gOn){$('#gText').innerHTML='';const b=document.createElement('b');b.textContent='✓ Mit Google verbunden';$('#gText').append(b,document.createTextNode(gMail?' – '+gMail:''),document.createElement('br'),document.createTextNode('Termine werden direkt eingetragen.'));$('#gBtn').textContent='Trennen'}
   else{$('#gText').textContent='Verbinde einmal dein Google-Konto – dann landet jeder Termin von selbst in deinem Kalender, ohne „Speichern“.';$('#gBtn').textContent='Mit Google verbinden'}
+  $('#gHint').hidden=gOn;
   $('#kSend').lastChild.textContent=gOn?'In meinen Kalender eintragen':'In meinen Kalender schicken';
 }
 function gCheck(){gapi('status').then(r=>{if(typeof r.connected==='boolean'){gOn=r.connected;gMail=r.email||'';ls.set('mz-google',gOn);ls.set('mz-google-mail',gMail);gDraw()}}).catch(()=>{})}
@@ -531,6 +556,13 @@ $('#kSend').addEventListener('click',async ev=>{
   setTimeout(()=>{$('#kTitle').value='';$('#kPlace').value='';kHour=null;kDraw();closeForm('kForm');toast(gOn?'✓ Steht in deinem Google Kalender.':'An den Kalender geschickt – dort nur noch „Speichern“ tippen.',false)},gOn?0:400);
 });
 
+/* Einstellungen-Rad */
+function openSet(){$('#setPanel').hidden=false;gCheck()}
+function closeSet(){$('#setPanel').hidden=true}
+$('#gear').addEventListener('click',openSet);
+$('#setClose').addEventListener('click',closeSet);
+$('#setPanel').addEventListener('click',e=>{if(e.target.id==='setPanel')closeSet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSet()});
 /* Hinzufügen-Slots: Formular erst auf Antippen */
 function openForm(f){const slot=f==='form'?'#mSlot':'#kSlot';$(slot).hidden=true;$('#'+f).hidden=false;if(f==='kForm')kDraw();setTimeout(()=>$(f==='form'?'#txt':'#kTitle').focus(),60)}
 function closeForm(f){$('#'+f).hidden=true;$(f==='form'?'#mSlot':'#kSlot').hidden=false}
