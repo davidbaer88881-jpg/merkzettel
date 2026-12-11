@@ -38,7 +38,7 @@ header{align-items:center}
 #gear svg{width:22px;height:22px}
 @media(max-width:360px){#today{display:none}}
 </style>
-<header><h1>Merkzettel</h1><span id="today"></span><button id="gear" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
+<header><h1>Merkzettel</h1><span id="today"></span><button id="gear" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.820l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
 
 <style>
 [data-view][hidden]{display:none}
@@ -289,7 +289,7 @@ form[hidden],.slot[hidden],.srow[hidden]{display:none}
   <section class="gbox" id="gBox"><h2>Google Kalender</h2><p id="gText">Verbinde einmal dein Google-Konto – dann landet jeder Termin von selbst in deinem Kalender.</p><button type="button" id="gBtn">Mit Google verbinden</button></section>
   <section class="set"><h2>App</h2><button class="big off" id="inst" hidden>App installieren</button><p class="hint" id="instHint" style="margin:0">Der Merkzettel läuft als App auf deinem Handy.</p></section>
 </div></div>
-<div id="listen" hidden role="dialog" aria-modal="true" aria-label="Spracheingabe"><div class="sheet"><div class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/></svg></div><p id="lText">Ich höre zu …</p><p id="lHelp">Sag einfach, was wann ist – z. B. „Morgen um 15 Uhr Zahnarzt“. Ich trag es direkt ein.</p><button id="lStop" type="button">Fertig</button></div></div>
+<div id="listen" hidden role="dialog" aria-modal="true" aria-label="Spracheingabe"><div class="sheet"><div class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/></svg></div><p id="lText">Ich höre zu …</p><p id="lHelp">Sag einfach, was wann ist – z. B. „Morgen um 15 Uhr Zahnarzt“. Lass dir ruhig Zeit – ich hör zu, bis du auf <b>Fertig</b> drückst.</p><button id="lStop" type="button">Fertig</button></div></div>
 <div id="toast" role="status"><p id="tMsg"></p><button id="tOn">Erinnern</button><button class="x" id="tX" aria-label="Schließen">✕</button></div>
 <div id="ring" hidden role="alertdialog" aria-modal="true"><div><b id="rT"></b><p id="rW"></p><button id="rOk">Okay, erledige ich</button></div></div>
 
@@ -630,16 +630,39 @@ function parseVoice(raw){
   title=cleanTitle(title);
   return {title,date,hour,min,dur,durMin:null,place:null,kind};
 }
-let rec=null,heard='',vTarget='merk';
-function listen(target){
-  if(!SR)return;vTarget=target;heard='';$('#lText').textContent='Ich höre zu …';$('#listen').hidden=false;
-  try{rec=new SR();rec.lang='de-DE';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1}catch(e){$('#listen').hidden=true;return}
-  rec.onresult=e=>{let t='';for(const r of e.results)t+=r[0].transcript;heard=t;$('#lText').textContent='„'+t+'“'};
-  rec.onerror=e=>{$('#listen').hidden=true;rec=null;toast(e.error==='not-allowed'||e.error==='service-not-allowed'?'Mikrofon ist nicht erlaubt – bitte in den Handy-Einstellungen freigeben.':e.error==='no-speech'?'Ich hab nichts gehört – nochmal probieren.':'Spracheingabe hat nicht geklappt.',false)};
-  rec.onend=()=>{if($('#listen').hidden)return;rec=null;if(heard.trim())think(heard);else $('#listen').hidden=true};
-  try{rec.start()}catch(e){$('#listen').hidden=true}
+let rec=null,heard='',vTarget='merk',vDone='',vCur='',vStop=false,vTimer=null,vFails=0;
+function vShow(){const t=(vDone+' '+vCur).trim();$('#lText').textContent=t?'„'+t+'“':'Ich höre zu …'}
+function vFinish(){
+  clearTimeout(vTimer);rec=null;if($('#listen').hidden)return;
+  heard=(vDone+' '+vCur).replace(/\s+/g,' ').trim();vCur='';
+  if(heard)think(heard);else{$('#listen').hidden=true;toast('Ich hab nichts gehört – nochmal probieren.',false)}
 }
-$('#lStop').addEventListener('click',()=>{if(rec)try{rec.stop()}catch(e){$('#listen').hidden=true}else $('#listen').hidden=true});
+function vStart(){
+  let r;try{r=new SR();r.lang='de-DE';r.interimResults=true;r.continuous=false;r.maxAlternatives=1}catch(e){$('#listen').hidden=true;return}
+  rec=r;vCur='';
+  r.onresult=e=>{let t='';for(const x of e.results)t+=x[0].transcript;vCur=t;vFails=0;vShow()};
+  r.onerror=e=>{
+    if(e.error==='not-allowed'||e.error==='service-not-allowed'){vStop=true;$('#listen').hidden=true;rec=null;toast('Mikrofon ist nicht erlaubt – bitte in den Handy-Einstellungen freigeben.',false);return}
+    if(e.error!=='no-speech'&&e.error!=='aborted')vFails++;
+  };
+  r.onend=()=>{
+    if(rec!==r)return;
+    if(vCur.trim())vDone=(vDone+' '+vCur).trim();vCur='';
+    if(vStop||$('#listen').hidden||vFails>4)return vFinish();
+    setTimeout(()=>{if(!vStop&&!$('#listen').hidden)vStart();else vFinish()},120);
+  };
+  try{r.start()}catch(e){vFails++;setTimeout(()=>{if(!vStop)vStart()},300)}
+}
+function listen(target){
+  if(!SR)return;vTarget=target;heard='';vDone='';vCur='';vStop=false;vFails=0;
+  $('#lText').textContent='Ich höre zu …';$('#listen').hidden=false;
+  clearTimeout(vTimer);vTimer=setTimeout(()=>{vStop=true;try{rec&&rec.stop()}catch(e){vFinish()}},180000);
+  vStart();
+}
+$('#lStop').addEventListener('click',()=>{
+  if($('#lStop').disabled)return;vStop=true;
+  if(rec){const r=rec;try{r.stop()}catch(e){vFinish()};setTimeout(()=>{if(rec===r)vFinish()},1500)}else vFinish();
+});
 async function think(text){
   $('#lHelp').textContent='Einen Moment, ich sortiere das …';$('#lStop').disabled=true;
   let p=null;
