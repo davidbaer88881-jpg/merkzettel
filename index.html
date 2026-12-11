@@ -305,7 +305,7 @@ const dayKey=o=>{const d=new Date();d.setDate(d.getDate()+o);return key(d)};
 const BIN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>';
 const ls={get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
-let tasks=ls.get('mz-tasks',[]),day=0,kind='aufgabe',hour=null,early=false;
+let tasks=ls.get('mz-tasks',[]),day=0,kind='aufgabe',hour=null,vMin=0,early=false;
 let lead=ls.get('mz-lead',0),morning=ls.get('mz-morning',true),pushOn=false;
 let devKey=ls.get('mz-key',null);
 if(!devKey){const a=new Uint8Array(24);crypto.getRandomValues(a);devKey=[...a].map(b=>b.toString(16).padStart(2,'0')).join('');ls.set('mz-key',devKey)}
@@ -332,7 +332,7 @@ function drawHours(){
 
 function row(t,showDate){
   const now=new Date(),isNow=t.date===key(now)&&t.hour===now.getHours();
-  const time=t.hour==null?`<span class="t none">${showDate?esc(t.date.slice(8)+'.'+t.date.slice(5,7)+'.'):'–'}</span>`:`<span class="t">${pad(t.hour)}:00</span>`;
+  const time=t.hour==null?`<span class="t none">${showDate?esc(t.date.slice(8)+'.'+t.date.slice(5,7)+'.'):'–'}</span>`:`<span class="t">${pad(t.hour)}:${pad(t.min||0)}</span>`;
   return `<div class="item${t.done?' done':''}${isNow&&!t.done?' now':''}" data-id="${esc(t.id)}">${time}
   <button class="chk" data-a="done" aria-label="Erledigt"><span></span></button>
   <div class="what">${t.kind==='termin'?'<em>Termin</em>':''}${esc(t.text)}</div>
@@ -353,10 +353,11 @@ function render(){
 
 document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b)return;day=+b.dataset.day;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawHours()});
 document.querySelector('.kind').addEventListener('click',e=>{const b=e.target.closest('[data-kind]');if(!b)return;kind=b.dataset.kind;document.querySelectorAll('.kind button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
-$('#hours').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b||b.disabled)return;const v=+b.dataset.h;hour=v<0?null:v;drawHours()});
+$('#hours').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b||b.disabled)return;const v=+b.dataset.h;hour=v<0?null:v;vMin=0;drawHours()});
 $('#more').addEventListener('click',()=>{early=!early;drawHours()});
 $('#txt').addEventListener('input',()=>{$('#add').disabled=!$('#txt').value.trim()});
 
+const hmS=(h,m)=>m?`${h}:${pad(m)}`:`${h}`;
 let tTimer;
 function toast(msg,offerPush){$('#tMsg').textContent=msg;$('#tOn').hidden=!offerPush;$('#toast').classList.add('show');clearTimeout(tTimer);tTimer=setTimeout(()=>$('#toast').classList.remove('show'),6000)}
 $('#tX').addEventListener('click',()=>$('#toast').classList.remove('show'));
@@ -364,10 +365,10 @@ $('#tOn').addEventListener('click',()=>{$('#toast').classList.remove('show');ena
 
 $('#form').addEventListener('submit',e=>{
   e.preventDefault();const text=$('#txt').value.trim();if(!text)return;
-  const t={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),text,kind,date:dayKey(day),hour,done:false,created:Date.now()};
+  const t={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),text,kind,date:dayKey(day),hour,min:hour!=null?vMin:0,done:false,created:Date.now()};vMin=0;
   tasks.push(t);save();render();
   $('#txt').value='';$('#add').disabled=true;hour=null;drawHours();closeForm('form');
-  const when=`${day?'Morgen':'Heute'}${t.hour!=null?' um '+t.hour+' Uhr':''}`;
+  const when=`${day?'Morgen':'Heute'}${t.hour!=null?' um '+hmS(t.hour,t.min)+' Uhr':''}`;
   if(pushOn&&t.hour!=null)toast(`${when} – ich erinnere dich ${lead?lead===60?'1 Std vorher':lead+' Min vorher':'pünktlich'}.`,false);
   else toast(`${when} gemerkt.`,!pushOn&&t.hour!=null&&'PushManager' in window);
   unlockAudio();
@@ -489,15 +490,17 @@ $('h1').addEventListener('click',()=>{if(location.hash)history.back();else showT
 const WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
 const fromKey=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const compact=s=>s.replace(/-/g,'');
-let kDay=dayKey(0),kHour=null,kDur=1,kEarly=false,sent=ls.get('mz-sent',[]);
+let kDay=dayKey(0),kHour=null,kMin=0,kDur=1,kDurMin=null,kEarly=false,sent=ls.get('mz-sent',[]);
 function kLink(e){
   const d0=compact(e.date);let dates;
   if(e.dur===0){const n=fromKey(e.date);n.setDate(n.getDate()+1);dates=`${d0}/${compact(key(n))}`}
-  else{const end=fromKey(e.date);end.setHours(e.hour+e.dur);dates=`${d0}T${pad(e.hour)}0000/${compact(key(end))}T${pad(end.getHours())}0000`}
+  else{const end=fromKey(e.date);end.setHours(e.hour,(e.min||0)+mins(e));dates=`${d0}T${pad(e.hour)}${pad(e.min||0)}00/${compact(key(end))}T${pad(end.getHours())}${pad(end.getMinutes())}00`}
   return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(e.title)+'&dates='+dates+'&ctz=Europe/Berlin'+(e.place?'&location='+encodeURIComponent(e.place):'');
 }
-const kWhen=e=>{const d=fromKey(e.date);return d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'})+' · '+(e.dur===0?'ganztägig':`${e.hour}–${(e.hour+e.dur)%24} Uhr`)};
-function kEntry(){return{title:$('#kTitle').value.trim(),place:$('#kPlace').value.trim(),date:kDay,hour:kHour,dur:kDur}}
+const mins=e=>e.durMin||(e.dur>0?e.dur*60:60);
+const hm=(h,m)=>`${h}:${pad(m||0)}`;
+const kWhen=e=>{const d=fromKey(e.date);if(e.dur===0)return d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'})+' · ganztägig';const t=e.hour*60+(e.min||0)+mins(e);return d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'})+' · '+hm(e.hour,e.min)+'–'+hm(Math.floor(t/60)%24,t%60)+' Uhr'};
+function kEntry(){return{title:$('#kTitle').value.trim(),place:$('#kPlace').value.trim(),date:kDay,hour:kHour,min:kHour==null?0:kMin,dur:kDur===-1?1:kDur,durMin:kDur===-1?kDurMin:null}}
 function kDraw(){
   const now=new Date(),isToday=kDay===dayKey(0),d=[];
   for(let i=0;i<21;i++){const k=dayKey(i),dt=fromKey(k);d.push(`<button type="button" data-k="${k}" aria-pressed="${k===kDay}"><small>${i===0?'Heute':i===1?'Morgen':WD[dt.getDay()]}</small><b>${dt.getDate()}</b><small>${dt.toLocaleDateString('de-DE',{month:'short'})}</small></button>`)}
@@ -512,13 +515,13 @@ function kDraw(){
   $('#kSum').textContent=(e.title||'Termin')+' – '+(kDur!==0&&kHour===null?fromKey(kDay).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})+', Uhrzeit wählen':kWhen(e));
   $('#kSend').setAttribute('aria-disabled',!ok);$('#kSend').href=ok?kLink(e):'#';
   const near=kDay===dayKey(0)||kDay===dayKey(1);$('.kAlso').style.display=near?'':'none';
-  $('#kList').innerHTML=sent.length?sent.map((s,i)=>`<div class="item"><span class="t">${esc(fromKey(s.date).toLocaleDateString('de-DE',{day:'numeric',month:'short'}))}<small>${s.dur===0?'ganztägig':pad(s.hour)+':00'}</small></span><div class="what">${esc(s.title)}${s.place?`<br><small style="color:var(--mute)">${esc(s.place)}</small>`:''}</div><div class="acts"><a href="${esc(kLink(s))}" target="_blank" rel="noopener" aria-label="Nochmal in den Kalender"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></a><button data-k-del="${i}" aria-label="Aus der Liste entfernen">${BIN}</button></div></div>`).join(''):'<div class="empty">Noch nichts geschickt.</div>';
+  $('#kList').innerHTML=sent.length?sent.map((s,i)=>`<div class="item"><span class="t">${esc(fromKey(s.date).toLocaleDateString('de-DE',{day:'numeric',month:'short'}))}<small>${s.dur===0?'ganztägig':pad(s.hour)+':'+pad(s.min||0)}</small></span><div class="what">${esc(s.title)}${s.place?`<br><small style="color:var(--mute)">${esc(s.place)}</small>`:''}</div><div class="acts"><a href="${esc(kLink(s))}" target="_blank" rel="noopener" aria-label="Nochmal in den Kalender"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></a><button data-k-del="${i}" aria-label="Aus der Liste entfernen">${BIN}</button></div></div>`).join(''):'<div class="empty">Noch nichts geschickt.</div>';
   $('#kCount').textContent=sent.length?sent.length:'';
 }
 $('#kDates').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;kDay=b.dataset.k;kDraw()});
 $('#kDate').addEventListener('change',e=>{if(e.target.value){kDay=e.target.value<dayKey(0)?dayKey(0):e.target.value;kDraw()}});
-$('#kHours').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b||b.disabled)return;kHour=+b.dataset.h;kDraw()});
-$('#kDur').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;kDur=+b.dataset.d;kDraw()});
+$('#kHours').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b||b.disabled)return;kHour=+b.dataset.h;kMin=0;kDraw()});
+$('#kDur').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;kDur=+b.dataset.d;kDurMin=null;kDraw()});
 $('#kMore').addEventListener('click',()=>{kEarly=!kEarly;kDraw()});
 ['#kTitle','#kPlace'].forEach(s=>$(s).addEventListener('input',kDraw));
 $('#kForm').addEventListener('submit',e=>e.preventDefault());
@@ -564,9 +567,9 @@ $('#kSend').addEventListener('click',async ev=>{
   }
   sent.unshift(e);sent=sent.slice(0,20);ls.set('mz-sent',sent);
   if($('#kAlso').checked&&(e.date===dayKey(0)||e.date===dayKey(1))){
-    tasks.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),text:e.title+(e.place?' ('+e.place+')':''),kind:'termin',date:e.date,hour:e.dur===0?null:e.hour,done:false,created:Date.now()});save();render();
+    tasks.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),text:e.title+(e.place?' ('+e.place+')':''),kind:'termin',date:e.date,hour:e.dur===0?null:e.hour,min:e.dur===0?0:e.min,done:false,created:Date.now()});save();render();
   }
-  setTimeout(()=>{$('#kTitle').value='';$('#kPlace').value='';kHour=null;kDraw();closeForm('kForm');toast(gOn?'✓ Steht in deinem Google Kalender.':'An den Kalender geschickt – dort nur noch „Speichern“ tippen.',false)},gOn?0:400);
+  setTimeout(()=>{$('#kTitle').value='';$('#kPlace').value='';kHour=null;kMin=0;if(kDur===-1)kDur=1;kDurMin=null;kDraw();closeForm('kForm');toast(gOn?'✓ Steht in deinem Google Kalender.':'An den Kalender geschickt – dort nur noch „Speichern“ tippen.',false)},gOn?0:400);
 });
 
 /* Einstellungen-Rad */
@@ -588,7 +591,10 @@ const NUM={ein:1,eine:1,einen:1,eins:1,zwei:2,drei:3,vier:4,'fünf':5,sechs:6,si
 const MON=['januar','februar','märz','april','mai','juni','juli','august','september','oktober','november','dezember'];
 const WDL=['sonntag','montag','dienstag','mittwoch','donnerstag','freitag','samstag'];
 function parseVoice(raw){
-  let s=' '+raw.replace(/[,!?]/g,' ')+' ',date=null,hour=null,dur=null,am=false,pm=false;
+  let s=' '+raw.replace(/[,!?]/g,' ')+' ',date=null,hour=null,min=0,dur=null,am=false,pm=false;
+  s=s.replace(/\s(?:äh+m?|ähm|öhm|hm+|also|okay|ok|halt|mal|eigentlich|irgendwie|genau|ja|so|bitte|danke|nochmal)(?=\s)/gi,' ');
+  s=s.replace(/\s(?:du\s)?(?:trägst|trag(?:e|st)?|schreib(?:e|st)?|notier(?:e|st)?|merk(?:e|st)?|setz(?:e|t)?)(?:\s(?:mir|mich|jetzt|uns|das|den|einen|ein|dir))*(?:\s(?:ein|auf|vor|rein))?(?=\s)/gi,' ');
+  s=s.replace(/\s(?:kannst du|könntest du|würdest du|ich will|ich möchte|ich hätte gern)(?:\s(?:mir|bitte))*(?=\s)/gi,' ').replace(/\s(?:für mich|in den kalender|in meinen kalender|eintragen|einen termin|neuer termin)(?=\s)/gi,' ');
   const add=n=>{const d=new Date();d.setDate(d.getDate()+n);return key(d)};
   const cut=re=>{const m=s.match(new RegExp(re.source,'i'));if(m)s=s.replace(m[0],' ');return m&&m.map(x=>x&&x.toLowerCase())};
   const n=w=>NUM[w]??+w;
@@ -604,7 +610,7 @@ function parseVoice(raw){
   if(!date&&(m=cut(/\s(?:am|den) (\d{1,2})\.?\s/))){const d=new Date();let x=new Date(d.getFullYear(),d.getMonth(),+m[1]);if(key(x)<key(d))x=new Date(d.getFullYear(),d.getMonth()+1,+m[1]);date=key(x)}
   function fix(d,mo){const t=new Date();let x=new Date(t.getFullYear(),mo,d);if(key(x)<key(t))x=new Date(t.getFullYear()+1,mo,d);return key(x)}
   if(m=cut(/\s(?:um )?(halb )?(\d{1,2}|ein|eins|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf)(?:[:.](\d{2}))?\s?uhr(?:\s?\d{1,2})?\s/)||cut(/\sum (halb )?(\d{1,2}|eins|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf)(?:[:.](\d{2}))?\s/)){
-    hour=n(m[2]);if(m[1])hour-=1;if(hour<0)hour+=12}
+    hour=n(m[2]);min=m[3]?+m[3]:0;if(m[1]){hour-=1;min=30}if(hour<0)hour+=12}
   if(hour!=null){if(pm&&hour<12)hour+=12;else if(!am&&hour>=1&&hour<7)hour+=12;hour%=24}
   if(cut(/\s(?:ganztägig|den ganzen tag|ganzen tag)\s/))dur=0;
   else if(m=cut(/\s(?:für )?(\d|eine?|zwei|drei)\s?stunden?\s/))dur=Math.min(3,Math.max(1,n(m[1])));
@@ -613,7 +619,7 @@ function parseVoice(raw){
   s=s.replace(/^\s*(?:termin|aufgabe)(?: (?:ein|eintragen))?\s/i,' ').replace(/\s(?:ein|eintragen|einen termin)\s*$/i,' ');
   let title=s.replace(/\s+/g,' ').trim().replace(/^(?:am|um|zum|den|dass|zu|und|für|an)\s+/i,'').replace(/\s+(?:am|um|zum|und|für|ein)$/i,'').trim();
   title=title.charAt(0).toUpperCase()+title.slice(1);
-  return {title,date,hour,dur,kind};
+  return {title,date,hour,min,dur,durMin:null,place:null,kind};
 }
 let rec=null,heard='',vTarget='merk';
 function listen(target){
@@ -621,21 +627,34 @@ function listen(target){
   try{rec=new SR();rec.lang='de-DE';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1}catch(e){$('#listen').hidden=true;return}
   rec.onresult=e=>{let t='';for(const r of e.results)t+=r[0].transcript;heard=t;$('#lText').textContent='„'+t+'“'};
   rec.onerror=e=>{$('#listen').hidden=true;rec=null;toast(e.error==='not-allowed'||e.error==='service-not-allowed'?'Mikrofon ist nicht erlaubt – bitte in den Handy-Einstellungen freigeben.':e.error==='no-speech'?'Ich hab nichts gehört – nochmal probieren.':'Spracheingabe hat nicht geklappt.',false)};
-  rec.onend=()=>{if($('#listen').hidden)return;$('#listen').hidden=true;rec=null;if(heard.trim())useVoice(heard)};
+  rec.onend=()=>{if($('#listen').hidden)return;rec=null;if(heard.trim())think(heard);else $('#listen').hidden=true};
   try{rec.start()}catch(e){$('#listen').hidden=true}
 }
 $('#lStop').addEventListener('click',()=>{if(rec)try{rec.stop()}catch(e){$('#listen').hidden=true}else $('#listen').hidden=true});
-function useVoice(text){
-  const p=parseVoice(text);if(!p.title)p.title=text.trim();
+async function think(text){
+  $('#lHelp').textContent='Einen Moment, ich sortiere das …';$('#lStop').disabled=true;
+  let p=null;
+  try{
+    const r=await Promise.race([gapi('parse',{text}),new Promise((_,j)=>setTimeout(()=>j('timeout'),7000))]);
+    if(r&&r.ok&&r.title)p={title:r.title,date:r.date,hour:r.hour,min:r.min||0,dur:r.all_day?0:null,durMin:r.dur_min,place:r.place,kind:r.kind};
+  }catch(e){}
+  $('#listen').hidden=true;$('#lStop').disabled=false;$('#lHelp').textContent=HELP;
+  useVoice(text,p);
+}
+const HELP=$('#lHelp').textContent;
+function useVoice(text,ai){
+  const p=ai||parseVoice(text);if(!p.title)p.title=text.trim();
   const near=!p.date||p.date===dayKey(0)||p.date===dayKey(1);
-  if(vTarget==='merk'&&near&&p.dur==null){
+  if(vTarget==='merk'&&near&&p.dur==null&&!p.durMin){
     openForm('form',1);day=p.date===dayKey(1)?1:0;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.day===day));
     kind=p.kind;document.querySelectorAll('.kind button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.kind===kind));
-    hour=p.hour;drawHours();$('#txt').value=p.title;$('#add').disabled=!p.title;
+    hour=p.hour;vMin=p.hour!=null?(p.min||0):0;drawHours();$('#txt').value=p.title+(p.place?' ('+p.place+')':'');$('#add').disabled=!p.title;
     toast('Verstanden – kurz prüfen und „Merken“ tippen.',false);
   }else{
     if(vTarget!=='kal'){history.replaceState(null,'','#kal');showTab('kal')}
-    openForm('kForm',1);$('#kTitle').value=p.title;kDay=p.date&&p.date>=dayKey(0)?p.date:dayKey(0);kHour=p.hour;if(p.dur!=null)kDur=p.dur;kDraw();
+    openForm('kForm',1);$('#kTitle').value=p.title;$('#kPlace').value=p.place||'';kDay=p.date&&p.date>=dayKey(0)?p.date:dayKey(0);kHour=p.hour;kMin=p.hour!=null?(p.min||0):0;
+    if(p.dur===0)kDur=0;else if(p.durMin){kDurMin=p.durMin;kDur=[60,120,180].includes(p.durMin)?p.durMin/60:-1}else{kDur=kDur===0?1:kDur;kDurMin=null}
+    kDraw();
     toast(vTarget==='merk'?'Das ist weiter weg – ich hab’s für den Kalender vorbereitet.':'Verstanden – kurz prüfen und eintragen.',false);
   }
 }
