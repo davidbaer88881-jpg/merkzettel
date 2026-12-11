@@ -289,7 +289,7 @@ form[hidden],.slot[hidden],.srow[hidden]{display:none}
   <section class="gbox" id="gBox"><h2>Google Kalender</h2><p id="gText">Verbinde einmal dein Google-Konto – dann landet jeder Termin von selbst in deinem Kalender.</p><button type="button" id="gBtn">Mit Google verbinden</button></section>
   <section class="set"><h2>App</h2><button class="big off" id="inst" hidden>App installieren</button><p class="hint" id="instHint" style="margin:0">Der Merkzettel läuft als App auf deinem Handy.</p></section>
 </div></div>
-<div id="listen" hidden role="dialog" aria-modal="true" aria-label="Spracheingabe"><div class="sheet"><div class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/></svg></div><p id="lText">Ich höre zu …</p><p id="lHelp">z. B. „Morgen um 15 Uhr Zahnarzt“ oder „Freitag 9 Uhr Auto in die Werkstatt“</p><button id="lStop" type="button">Fertig</button></div></div>
+<div id="listen" hidden role="dialog" aria-modal="true" aria-label="Spracheingabe"><div class="sheet"><div class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/></svg></div><p id="lText">Ich höre zu …</p><p id="lHelp">Sag einfach, was wann ist – z. B. „Morgen um 15 Uhr Zahnarzt“. Ich trag es direkt ein.</p><button id="lStop" type="button">Fertig</button></div></div>
 <div id="toast" role="status"><p id="tMsg"></p><button id="tOn">Erinnern</button><button class="x" id="tX" aria-label="Schließen">✕</button></div>
 <div id="ring" hidden role="alertdialog" aria-modal="true"><div><b id="rT"></b><p id="rW"></p><button id="rOk">Okay, erledige ich</button></div></div>
 
@@ -359,9 +359,10 @@ $('#txt').addEventListener('input',()=>{$('#add').disabled=!$('#txt').value.trim
 
 const hmS=(h,m)=>m?`${h}:${pad(m)}`:`${h}`;
 let tTimer;
-function toast(msg,offerPush){$('#tMsg').textContent=msg;$('#tOn').hidden=!offerPush;$('#toast').classList.add('show');clearTimeout(tTimer);tTimer=setTimeout(()=>$('#toast').classList.remove('show'),6000)}
+let tAct=null;
+function toast(msg,offerPush,act){$('#tMsg').textContent=msg;tAct=act||null;$('#tOn').textContent=act?act.label:'Erinnern';$('#tOn').hidden=!offerPush&&!act;$('#toast').classList.add('show');clearTimeout(tTimer);tTimer=setTimeout(()=>$('#toast').classList.remove('show'),act?9000:6000)}
 $('#tX').addEventListener('click',()=>$('#toast').classList.remove('show'));
-$('#tOn').addEventListener('click',()=>{$('#toast').classList.remove('show');enablePush()});
+$('#tOn').addEventListener('click',()=>{$('#toast').classList.remove('show');if(tAct){const f=tAct.fn;tAct=null;f()}else enablePush()});
 
 $('#form').addEventListener('submit',e=>{
   e.preventDefault();const text=$('#txt').value.trim();if(!text)return;
@@ -645,18 +646,34 @@ const HELP=$('#lHelp').textContent;
 function useVoice(text,ai){
   const p=ai||parseVoice(text);if(!p.title)p.title=text.trim();
   const near=!p.date||p.date===dayKey(0)||p.date===dayKey(1);
+  const date=p.date&&p.date>=dayKey(0)?p.date:dayKey(0);
+  const when=(d,hr,mi)=>(d===dayKey(0)?'heute':d===dayKey(1)?'morgen':fromKey(d).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'}))+(hr!=null?' '+hmS(hr,mi)+' Uhr':'');
   if(vTarget==='merk'&&near&&p.dur==null&&!p.durMin){
-    openForm('form',1);day=p.date===dayKey(1)?1:0;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.day===day));
-    kind=p.kind;document.querySelectorAll('.kind button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.kind===kind));
-    hour=p.hour;vMin=p.hour!=null?(p.min||0):0;drawHours();$('#txt').value=p.title+(p.place?' ('+p.place+')':'');$('#add').disabled=!p.title;
-    toast('Verstanden – kurz prüfen und „Merken“ tippen.',false);
-  }else{
-    if(vTarget!=='kal'){history.replaceState(null,'','#kal');showTab('kal')}
-    openForm('kForm',1);$('#kTitle').value=p.title;$('#kPlace').value=p.place||'';kDay=p.date&&p.date>=dayKey(0)?p.date:dayKey(0);kHour=p.hour;kMin=p.hour!=null?(p.min||0):0;
-    if(p.dur===0)kDur=0;else if(p.durMin){kDurMin=p.durMin;kDur=[60,120,180].includes(p.durMin)?p.durMin/60:-1}else{kDur=kDur===0?1:kDur;kDurMin=null}
-    kDraw();
-    toast(vTarget==='merk'?'Das ist weiter weg – ich hab’s für den Kalender vorbereitet.':'Verstanden – kurz prüfen und eintragen.',false);
+    /* direkt in den Merkzettel */
+    let hr=p.hour;if(hr!=null&&date===dayKey(0)&&hr<new Date().getHours())hr=null;
+    const t={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),text:p.title+(p.place?' ('+p.place+')':''),kind:p.kind,date,hour:hr,min:hr!=null?(p.min||0):0,done:false,created:Date.now()};
+    tasks.push(t);save();render();
+    toast('✓ Gemerkt: '+t.text+' – '+when(date,t.hour,t.min),false,{label:'Rückgängig',fn:()=>{del(t.id);toast('Wieder entfernt.',false)}});
+    return;
   }
+  /* direkt in den Google Kalender */
+  const e={title:p.title,place:p.place||'',date,hour:p.hour,min:p.hour!=null?(p.min||0):0,dur:(p.dur===0||p.hour==null)?0:1,durMin:p.hour!=null&&p.durMin?p.durMin:null};
+  if(!gOn){
+    if(vTarget!=='kal'){history.replaceState(null,'','#kal');showTab('kal')}
+    openForm('kForm',1);$('#kTitle').value=e.title;$('#kPlace').value=e.place;kDay=date;kHour=e.hour;kMin=e.min;kDur=e.dur;kDurMin=null;kDraw();
+    toast('Verbinde unter ⚙ dein Google-Konto – dann trag ich direkt ein.',false);return;
+  }
+  toast('Trage ein …',false);
+  gapi('event',{event:e}).then(r=>{
+    if(!r.ok){if(r.error==='not_connected'){gOn=false;ls.set('mz-google',false);gDraw()}toast(r.error==='not_connected'?'Google-Verbindung ist weg – unter ⚙ neu verbinden.':'Google hat den Termin nicht angenommen.',false);return}
+    const s={...e,gid:r.id};sent.unshift(s);sent=sent.slice(0,20);ls.set('mz-sent',sent);
+    let task=null;
+    if($('#kAlso').checked&&(date===dayKey(0)||date===dayKey(1))){task={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),text:e.title+(e.place?' ('+e.place+')':''),kind:'termin',date,hour:e.dur===0?null:e.hour,min:e.min,done:false,created:Date.now()};tasks.push(task);save();render()}
+    kDraw();
+    toast('✓ Im Kalender: '+e.title+' – '+(e.dur===0?when(date)+' (ganztägig)':when(date,e.hour,e.min)),false,{label:'Rückgängig',fn:async()=>{
+      try{await gapi('delete',{id:r.id})}catch(x){}
+      sent=sent.filter(x=>x!==s);ls.set('mz-sent',sent);if(task)del(task.id);kDraw();toast('Wieder aus dem Kalender gelöscht.',false)}});
+  }).catch(()=>toast('Keine Verbindung – Termin wurde nicht eingetragen.',false));
 }
 if(SR){$('#mMic').hidden=false;$('#kMic').hidden=false}
 $('#mMic').addEventListener('click',()=>listen('merk'));
