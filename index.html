@@ -38,7 +38,7 @@ header{align-items:center}
 #gear svg{width:22px;height:22px}
 @media(max-width:360px){#today{display:none}}
 </style>
-<header><h1>Merkzettel</h1><span id="today"></span><button id="gear" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.820l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
+<header><h1>Merkzettel</h1><span id="today"></span><button id="gear" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
 
 <style>
 [data-view][hidden]{display:none}
@@ -94,6 +94,10 @@ h1{cursor:pointer}
 .hours button[aria-pressed=true]{background:#16181d;color:#fff}
 .hours button:disabled{opacity:.3;cursor:default}
 .hours .wide{grid-column:span 2;font-size:14px}
+.mins{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.mins[hidden]{display:none}
+.mins button{border:0;background:rgba(255,255,255,.75);border-radius:12px;min-height:44px;font-weight:700;font-size:16px;color:#16181d;font-variant-numeric:tabular-nums}
+.mins button[aria-pressed=true]{background:#16181d;color:#fff}
 #more{border:0;background:none;font-size:14px;font-weight:600;text-decoration:underline;color:var(--noteInk);padding:0}
 #add{width:100%;margin-top:12px;border:0;border-radius:14px;min-height:56px;background:#16181d;color:#fff;font-weight:800;font-size:18px}
 #add:disabled{opacity:.45}
@@ -132,6 +136,7 @@ form[hidden],.slot[hidden],.srow[hidden]{display:none}
   </div>
   <div class="lbl"><span>Uhrzeit</span><button type="button" id="more">frühe Stunden</button></div>
   <div class="hours" id="hours"></div>
+  <div class="mins" id="mins" hidden></div>
   <button id="add" type="submit" disabled>Merken</button>
 </form>
 
@@ -229,6 +234,7 @@ form[hidden],.slot[hidden],.srow[hidden]{display:none}
     <label class="other">anderer Tag: <input type="date" id="kDate"></label>
     <div class="lbl"><span>Uhrzeit</span><button type="button" id="kMore" style="border:0;background:none;font-size:14px;font-weight:600;text-decoration:underline;color:#16181d;padding:0">frühe Stunden</button></div>
     <div class="hours" id="kHours"></div>
+    <div class="mins" id="kMins" hidden></div>
     <div class="dur" id="kDur" role="group" aria-label="Dauer">
       <button type="button" data-d="1">1 Std</button><button type="button" data-d="2">2 Std</button><button type="button" data-d="3">3 Std</button><button type="button" data-d="0">ganztägig</button>
     </div>
@@ -321,6 +327,8 @@ function sync(){clearTimeout(syncT);syncT=setTimeout(()=>{
 function save(){ls.set('mz-tasks',tasks);sync()}
 function del(id){tasks=tasks.filter(t=>t.id!==id);save();render()}
 
+const MINS=[0,15,30,45];
+function drawMins(el,h,m){el.hidden=h==null;if(h==null)return;el.innerHTML=MINS.map(x=>`<button type="button" data-m="${x}" aria-pressed="${m===x}">${h}:${pad(x)}</button>`).join('')}
 function drawHours(){
   const now=new Date(),from=early?0:6,h=[];
   if(hour!==null&&day===0&&hour<now.getHours())hour=null;
@@ -328,6 +336,7 @@ function drawHours(){
   h.push(`<button type="button" class="wide" data-h="-1" aria-pressed="${hour===null}">ohne Zeit</button>`);
   $('#hours').innerHTML=h.join('');
   $('#more').textContent=early?'weniger Stunden':'frühe Stunden';
+  if(hour!=null&&!MINS.includes(vMin))vMin=0;drawMins($('#mins'),hour,vMin);
 }
 
 function row(t,showDate){
@@ -355,6 +364,7 @@ document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.clo
 document.querySelector('.kind').addEventListener('click',e=>{const b=e.target.closest('[data-kind]');if(!b)return;kind=b.dataset.kind;document.querySelectorAll('.kind button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
 $('#hours').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b||b.disabled)return;const v=+b.dataset.h;hour=v<0?null:v;vMin=0;drawHours()});
 $('#more').addEventListener('click',()=>{early=!early;drawHours()});
+$('#mins').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;vMin=+b.dataset.m;drawHours()});
 $('#txt').addEventListener('input',()=>{$('#add').disabled=!$('#txt').value.trim()});
 
 const hmS=(h,m)=>m?`${h}:${pad(m)}`:`${h}`;
@@ -443,8 +453,8 @@ function check(){
   if(pushOn)return;
   const now=new Date(),k=key(now);
   for(const t of tasks){if(t.done||t.hour==null||t.date!==k||rung.has(t.id))continue;
-    const at=new Date(now);at.setHours(t.hour,0,0,0);const diff=now-at;
-    if(diff>=0&&diff<15*60000){rung.add(t.id);$('#rT').textContent=pad(t.hour)+':00';$('#rW').textContent=t.text;$('#ring').hidden=false;beep();if(navigator.vibrate)try{navigator.vibrate([200,100,200])}catch(e){}break}
+    const at=new Date(now);at.setHours(t.hour,t.min||0,0,0);const diff=now-at;
+    if(diff>=0&&diff<15*60000){rung.add(t.id);$('#rT').textContent=pad(t.hour)+':'+pad(t.min||0);$('#rW').textContent=t.text;$('#ring').hidden=false;beep();if(navigator.vibrate)try{navigator.vibrate([200,100,200])}catch(e){}break}
     if(diff>=15*60000)rung.add(t.id);}
 }
 $('#rOk').addEventListener('click',()=>{$('#ring').hidden=true;render()});
@@ -511,6 +521,7 @@ function kDraw(){
   const h=[];for(let i=kEarly?0:6;i<24;i++){const past=isToday&&i<now.getHours();h.push(`<button type="button" data-h="${i}" aria-pressed="${kDur!==0&&kHour===i}" ${past||kDur===0?'disabled':''}>${i}</button>`)}
   $('#kHours').innerHTML=h.join('');
   $('#kMore').textContent=kEarly?'weniger Stunden':'frühe Stunden';
+  if(kHour!=null&&!MINS.includes(kMin))kMin=0;drawMins($('#kMins'),kDur===0?null:kHour,kMin);
   document.querySelectorAll('#kDur button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===kDur));
   const e=kEntry(),ok=e.title&&(kDur===0||kHour!==null);
   $('#kSum').textContent=(e.title||'Termin')+' – '+(kDur!==0&&kHour===null?fromKey(kDay).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})+', Uhrzeit wählen':kWhen(e));
@@ -524,6 +535,7 @@ $('#kDate').addEventListener('change',e=>{if(e.target.value){kDay=e.target.value
 $('#kHours').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b||b.disabled)return;kHour=+b.dataset.h;kMin=0;kDraw()});
 $('#kDur').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;kDur=+b.dataset.d;kDurMin=null;kDraw()});
 $('#kMore').addEventListener('click',()=>{kEarly=!kEarly;kDraw()});
+$('#kMins').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;kMin=+b.dataset.m;kDraw()});
 ['#kTitle','#kPlace'].forEach(s=>$(s).addEventListener('input',kDraw));
 $('#kForm').addEventListener('submit',e=>e.preventDefault());
 $('#kList').addEventListener('click',e=>{const b=e.target.closest('[data-k-del]');if(!b)return;sent.splice(+b.dataset.kDel,1);ls.set('mz-sent',sent);kDraw()});
